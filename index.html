@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Спектры — навигатор</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0c0b09; --surface: #161411; --surface2: #1c1a16; --border: #2a2720;
+    --text: #ddd5c8; --muted: #6e6860;
+    --acc: #7aaa8a;   --acc-dim: rgba(122,170,138,0.13);
+    --cool: #5a8fbb;  --cool-dim: rgba(90,143,187,0.13);
+    --warm: #c27a8a;  --warm-dim: rgba(194,122,138,0.13);
+    --deep: #7a6aaa;  --deep-dim: rgba(122,106,170,0.13);
+    --amber: #c49a5a; --amber-dim: rgba(196,154,90,0.13);
+  }
+  body { background:var(--bg); color:var(--text); font-family:'Jost',sans-serif; font-weight:300; min-height:100vh; padding:28px 16px 64px; line-height:1.6; }
+  .container { max-width:660px; margin:0 auto; }
+  header { margin-bottom:36px; }
+  .header-band { height:2px; margin-bottom:18px; border-radius:1px; background:linear-gradient(to right,var(--cool),var(--acc),var(--warm),var(--deep)); }
+  header h1 { font-family:'Cormorant Garamond',serif; font-weight:300; font-size:1.9rem; letter-spacing:0.04em; margin-bottom:3px; }
+  header p { font-size:0.72rem; color:var(--muted); letter-spacing:0.12em; text-transform:uppercase; }
+  section { margin-bottom:28px; }
+  .section-label { font-size:0.68rem; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); margin-bottom:12px; }
+
+  .energy-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; }
+  .energy-btn { background:var(--surface); border:1px solid var(--border); color:var(--muted); font-family:'Jost',sans-serif; font-size:0.82rem; font-weight:400; letter-spacing:0.04em; padding:10px 4px; cursor:pointer; transition:all 0.18s; text-align:center; }
+  .energy-btn:hover { border-color:var(--acc); color:var(--text); }
+  .energy-btn.active { background:var(--acc-dim); border-color:var(--acc); color:var(--acc); }
+
+  .mood-grid { display:flex; flex-wrap:wrap; gap:7px; }
+  .mood-chip { border:1px solid var(--border); background:var(--surface); color:var(--muted); font-family:'Jost',sans-serif; font-size:0.84rem; font-weight:400; padding:8px 15px; cursor:pointer; transition:all 0.18s; border-radius:2px; }
+  .mood-chip:hover { color:var(--text); }
+  .mood-chip[data-mood="light"]:hover,      .mood-chip[data-mood="light"].active      { border-color:var(--acc);   background:var(--acc-dim);   color:var(--acc); }
+  .mood-chip[data-mood="tired"]:hover,      .mood-chip[data-mood="tired"].active      { border-color:var(--amber); background:var(--amber-dim); color:var(--amber); }
+  .mood-chip[data-mood="melancholy"]:hover, .mood-chip[data-mood="melancholy"].active { border-color:var(--cool);  background:var(--cool-dim);  color:var(--cool); }
+  .mood-chip[data-mood="tender"]:hover,     .mood-chip[data-mood="tender"].active     { border-color:var(--warm);  background:var(--warm-dim);  color:var(--warm); }
+  .mood-chip[data-mood="innocent"]:hover,   .mood-chip[data-mood="innocent"].active   { border-color:var(--acc);   background:var(--acc-dim);   color:var(--acc); }
+  .mood-chip[data-mood="romantic"]:hover,   .mood-chip[data-mood="romantic"].active   { border-color:var(--warm);  background:var(--warm-dim);  color:var(--warm); }
+  .mood-chip[data-mood="tension"]:hover,    .mood-chip[data-mood="tension"].active    { border-color:var(--warm);  background:var(--warm-dim);  color:var(--warm); }
+  .mood-chip[data-mood="anxiety"]:hover,    .mood-chip[data-mood="anxiety"].active    { border-color:var(--amber); background:var(--amber-dim); color:var(--amber); }
+  .mood-chip[data-mood="yearning"]:hover,   .mood-chip[data-mood="yearning"].active   { border-color:var(--deep);  background:var(--deep-dim);  color:var(--deep); }
+  .mood-chip[data-mood="dark"]:hover,       .mood-chip[data-mood="dark"].active       { border-color:var(--deep);  background:var(--deep-dim);  color:var(--deep); }
+  .mood-chip[data-mood="pain"]:hover,       .mood-chip[data-mood="pain"].active       { border-color:var(--deep);  background:var(--deep-dim);  color:var(--deep); }
+  .mood-chip[data-mood="clarity"]:hover,    .mood-chip[data-mood="clarity"].active    { border-color:var(--cool);  background:var(--cool-dim);  color:var(--cool); }
+  .mood-chip[data-mood="confused"]:hover,   .mood-chip[data-mood="confused"].active   { border-color:var(--cool);  background:var(--cool-dim);  color:var(--cool); }
+  .mood-chip[data-mood="curious"]:hover,    .mood-chip[data-mood="curious"].active    { border-color:var(--amber); background:var(--amber-dim); color:var(--amber); }
+  .mood-chip[data-mood="anger"]:hover,      .mood-chip[data-mood="anger"].active      { border-color:var(--amber); background:var(--amber-dim); color:var(--amber); }
+  .mood-chip[data-mood="empty"]:hover,      .mood-chip[data-mood="empty"].active      { border-color:var(--muted); background:rgba(110,104,96,0.12); color:var(--muted); }
+
+  .completion-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:7px; }
+  @media(min-width:420px){ .completion-grid { grid-template-columns:repeat(4,1fr); } }
+  .comp-btn { background:var(--surface); border:1px solid var(--border); color:var(--muted); font-family:'Jost',sans-serif; font-size:0.8rem; font-weight:400; padding:9px 6px; cursor:pointer; transition:all 0.18s; text-align:center; line-height:1.4; }
+  .comp-btn:hover { border-color:var(--acc); color:var(--text); }
+  .comp-btn.active { background:var(--acc-dim); border-color:var(--acc); color:var(--acc); }
+  .comp-btn .pct { font-size:0.62rem; color:var(--muted); display:block; margin-top:2px; }
+  .comp-btn.active .pct { color:var(--acc); opacity:0.7; }
+
+  #result { opacity:0; transform:translateY(8px); transition:opacity 0.3s,transform 0.3s; }
+  #result.visible { opacity:1; transform:translateY(0); }
+  .result-card { background:var(--surface2); border:1px solid var(--border); padding:22px 22px 26px; }
+  .result-spectrum-bar { height:1px; margin-bottom:20px; }
+  .result-header { font-family:'Cormorant Garamond',serif; font-size:1.4rem; font-weight:300; font-style:italic; margin-bottom:14px; line-height:1.3; }
+  .rb { margin-bottom:13px; }
+  .rb:last-child { margin-bottom:0; }
+  .rb-label { font-size:0.65rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+  .rb-value { font-size:0.92rem; color:var(--text); line-height:1.5; }
+  .result-task { padding:11px 15px; margin-top:16px; font-size:0.88rem; color:var(--text); line-height:1.6; border:1px solid; border-radius:1px; }
+  .result-note { margin-top:10px; font-size:0.9rem; color:#b0a898; font-style:italic; font-family:'Cormorant Garamond',serif; line-height:1.6; }
+  .divider { width:28px; height:1px; background:var(--border); margin:13px 0; }
+  .multi-item { padding:9px 0; border-bottom:1px solid var(--border); }
+  .multi-item:last-child { border-bottom:none; }
+  .multi-who { font-size:0.86rem; margin-bottom:2px; }
+  .multi-scene { font-size:0.83rem; color:var(--muted); }
+  .empty-state { color:var(--muted); font-size:0.82rem; font-style:italic; font-family:'Cormorant Garamond',serif; text-align:center; padding:28px; }
+
+  .atmo-block { margin-top:16px; padding-top:14px; border-top:1px solid var(--border); }
+  .atmo-row { display:flex; align-items:flex-start; gap:10px; margin-bottom:8px; }
+  .atmo-row:last-child { margin-bottom:0; }
+  .atmo-axis { font-size:0.63rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); width:86px; flex-shrink:0; padding-top:5px; }
+  .atmo-opts { display:flex; gap:5px; flex-wrap:wrap; }
+  .atmo-val { font-size:0.76rem; padding:4px 10px; border:1px solid var(--border); background:var(--surface); color:var(--muted); cursor:pointer; border-radius:2px; transition:all 0.15s; font-family:'Jost',sans-serif; font-weight:400; }
+  .atmo-val:hover { color:var(--text); border-color:var(--muted); }
+  .atmo-val.active { color:var(--acc); border-color:var(--acc); background:var(--acc-dim); }
+
+  @media(max-width:400px){ .energy-grid { grid-template-columns:repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="header-band"></div>
+    <h1>Спектры — навигатор</h1>
+    <p>состояние → что открыть сегодня</p>
+  </header>
+
+  <section>
+    <div class="section-label">Энергия</div>
+    <div class="energy-grid" id="energyGrid">
+      <button class="energy-btn" data-energy="high">Высокая</button>
+      <button class="energy-btn" data-energy="mid">Средняя</button>
+      <button class="energy-btn" data-energy="low">Низкая</button>
+      <button class="energy-btn" data-energy="zero">Нулевая</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-label">Настроение</div>
+    <div class="mood-grid" id="moodGrid">
+      <button class="mood-chip" data-mood="light">Лёгкость / задор</button>
+      <button class="mood-chip" data-mood="tired">Усталость / раздражение</button>
+      <button class="mood-chip" data-mood="melancholy">Меланхолия</button>
+      <button class="mood-chip" data-mood="tender">Нежность / романтика</button>
+      <button class="mood-chip" data-mood="innocent">Нежность / невинность</button>
+      <button class="mood-chip" data-mood="romantic">Романтика / веселье</button>
+      <button class="mood-chip" data-mood="tension">Напряжение / притяжение</button>
+      <button class="mood-chip" data-mood="anxiety">Тревога</button>
+      <button class="mood-chip" data-mood="yearning">Тоска / печаль</button>
+      <button class="mood-chip" data-mood="dark">Мрачность / безнадёжность</button>
+      <button class="mood-chip" data-mood="pain">Физическая боль</button>
+      <button class="mood-chip" data-mood="clarity">Ясность / спокойствие</button>
+      <button class="mood-chip" data-mood="confused">Растерянность / упрямство</button>
+      <button class="mood-chip" data-mood="curious">Любопытство / азарт</button>
+      <button class="mood-chip" data-mood="anger">Злость / азарт спора</button>
+      <button class="mood-chip" data-mood="empty">Пустота / отчуждение</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-label">Готовность сценки (если работаешь с конкретной)</div>
+    <div class="completion-grid" id="compGrid">
+      <button class="comp-btn" data-comp="idea">Только идея<span class="pct">тянет, хочется</span></button>
+      <button class="comp-btn" data-comp="draft">Черновик<span class="pct">~30–50%</span></button>
+      <button class="comp-btn" data-comp="must">Обязаловка<span class="pct">надо, не тянет</span></button>
+      <button class="comp-btn" data-comp="polish">Финальная<span class="pct">~70–90%</span></button>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-label">Рекомендация</div>
+    <div id="result">
+      <div class="result-card" id="resultCard">
+        <div class="empty-state">выбери хотя бы что-то</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+var selEnergy = null;
+var selMoods = [];
+var selComp = null;
+var atmoOver = { l:null, t:null, v:null };
+
+var LIGHT_OPTS = ['morning','day','evening','night'];
+var LIGHT_LBL  = { morning:'утреннее', day:'дневное', evening:'вечернее', night:'ночное' };
+var TEMPO_OPTS = ['slow','nervous','active','burst'];
+var TEMPO_LBL  = { slow:'медленный', nervous:'нервный', active:'активный', burst:'взрывной' };
+var VOICE_OPTS = ['many','few','inner','narr'];
+var VOICE_LBL  = { many:'реплики', few:'пауза', inner:'монолог', narr:'нарратив' };
+
+var ENERGY = {
+  high: { label:'Высокая энергия', task:'Новые сцены, диалоги, нервы эпизодов — генеративная работа', color:'var(--acc)',   bar:'linear-gradient(to right,var(--acc),var(--cool))' },
+  mid:  { label:'Средняя энергия', task:'Редактура, шлифовка, структурные решения, библия',            color:'var(--cool)',  bar:'linear-gradient(to right,var(--cool),var(--deep))' },
+  low:  { label:'Низкая энергия',  task:'Трекер, аннотации, плейлист, заметки — лёгкий контакт',       color:'var(--amber)', bar:'linear-gradient(to right,var(--amber),var(--acc))' },
+  zero: { label:'Нулевая энергия', task:'Просто перечитать что-то готовое — быть рядом с текстом',      color:'var(--muted)', bar:'linear-gradient(to right,var(--muted),var(--cool))' },
+};
+
+var MOOD = {
+  light:     { who:'Джер (сам по себе)',                          scene:'Диалоги, дерзкие реплики, иронические монологи — задор и шутливость',                                               color:'var(--acc)',   atmo:{ l:'day',     t:'active',  v:'many' } },
+  tired:     { who:'Лирики Джера',                                scene:'Мать, академия, Автеллия — горечь, усталость, тяжесть отношений',                                                   color:'var(--amber)', atmo:{ l:'evening', t:'slow',    v:'few' } },
+  melancholy:{ who:'Люц / описания / лирические отступления',     scene:'Внутренний свет сквозь усталость — состояния, не события; телесность, тихое наблюдение',                            color:'var(--cool)',  atmo:{ l:'evening', t:'slow',    v:'inner' } },
+  tender:    { who:'Джерлианы (тихая фаза)',                      scene:'Нежность без слов, маленькие жесты, тишина между репликами',                                                        color:'var(--warm)',  atmo:{ l:'evening', t:'slow',    v:'few' } },
+  innocent:  { who:'Гарри / Гарри и Джулиет',                    scene:'Незащищённость, открытость, простые искренние моменты',                                                             color:'var(--acc)',   atmo:{ l:'morning', t:'slow',    v:'many' } },
+  romantic:  { who:'Джулиан / Джерлианы (лёгкая фаза)',          scene:'Игра, притяжение без конфликта, нежность с весельем',                                                               color:'var(--warm)',  atmo:{ l:'evening', t:'slow',    v:'many' } },
+  tension:   { who:'Джерлианы (конфликтная) / Люцерри',          scene:'Притяжение через сопротивление — Джерлианы: напряжение в каждой реплике; Люцерри: близость, которая не называется вслух', color:'var(--warm)', atmo:{ l:'night', t:'nervous', v:'many' } },
+  anxiety:   { who:'Люц',                                         scene:'Эмпатосапрос, страх распада, телесные ощущения и их осознание',                                                     color:'var(--amber)', atmo:{ l:'night',   t:'nervous', v:'inner' } },
+  yearning:  { who:'Тягостные Лирики / неразрешённые обстоятельства', scene:'Что не может разрешиться — тяжесть без исхода, долгое ожидание, груз прошлого',                               color:'var(--deep)',  atmo:{ l:'evening', t:'slow',    v:'inner' } },
+  dark:      { who:'Семья Петерсонов / тёмные сцены',             scene:'Семейная динамика, безнадёжность, медленный распад изнутри',                                                        color:'var(--deep)',  atmo:{ l:'night',   t:'slow',    v:'few' } },
+  pain:      { who:'Люц / тёмные сцены',                          scene:'Физическое как метафора — боль в теле, боль в тексте',                                                              color:'var(--deep)',  atmo:{ l:'night',   t:'slow',    v:'inner' } },
+  clarity:   { who:'Алесвар / дворцовые эпизоды',                 scene:'Ритуал, протокол, структура нарратива, библия — чистая логика',                                                     color:'var(--cool)',  atmo:{ l:'day',     t:'slow',    v:'inner' } },
+  confused:  { who:'Принц Джулиет / дворец',                      scene:'Незнакомый мир, растерянность и упрямство одновременно',                                                            color:'var(--cool)',  atmo:{ l:'day',     t:'nervous', v:'many' } },
+  curious:   { who:'Режим исследования',                          scene:'Движение и открытие: перестановка эпизодов, логика нарратива, новая идея — любое движение вперёд',                  color:'var(--amber)', atmo:{ l:'day',     t:'active',  v:'inner' } },
+  anger:     { who:'Философские беседы',                          scene:'Превратить рассуждение в живое столкновение — азарт спора, мысль как удар',                                         color:'var(--amber)', atmo:{ l:'day',     t:'active',  v:'many' } },
+  empty:     { who:'Технические инструменты',                     scene:'Трекер, аннотации, плейлист — нулевой контакт, но контакт',                                                         color:'var(--muted)', atmo:{ l:'evening', t:'slow',    v:'inner' } },
+};
+
+var COMP = {
+  idea:  { label:'Только идея — тянет',        note:'Не сдерживай. Брось всё и пиши, пока тянет — даже обрывки. Идея, которая тянет сейчас, может не тянуть завтра.',                         energyNote:{ high:null, mid:'Хватит на первый скелет сцены.', low:'Запиши хотя бы образ или одну реплику.', zero:'Голосовая заметка или одно предложение — этого достаточно.' } },
+  draft: { label:'Черновик ~30–50%',           note:'Заполняй пробелы, развивай то, что уже есть. Не нужно писать заново — нужно продолжить.',                                                energyNote:{ high:'Можно дописать сцену целиком.', mid:'Хорошо для этого уровня — аккуратная работа.', low:'Пройдись по одному абзацу, не больше.', zero:'Лучше не трогать, перечитай только.' } },
+  must:  { label:'Обязаловка — надо, не тянет',note:'Либо поставь на потом честно (трекер), либо найди в сцене один крючок — один момент, который всё-таки немного интересен.',                energyNote:{ high:'Единственный момент, когда обязаловка поддаётся.', mid:'Можно попробовать, но не переусердствуй.', low:'Отложи. Серьёзно.', zero:'Точно отложи — запиши в трекер «вернуться».' } },
+  polish:{ label:'Финальная правка ~70–90%',   note:'Сцена почти готова. Нужен свежий взгляд, терпение к деталям, слух на ритм.',                                                            energyNote:{ high:'Осторожно — при высокой энергии легко переписать то, что и так хорошо.', mid:'Идеальное состояние для финальной работы.', low:'Подходит: внимание к мелкому, без генерации.', zero:'Только читай вслух — ухо поймает что не так.' } },
+};
+
+function getAtmoDefaults() {
+  if (selMoods.length === 0) return { l:'evening', t:'slow', v:'inner' };
+  return MOOD[selMoods[0]].atmo;
+}
+function getAtmo() {
+  var d = getAtmoDefaults();
+  return { l: atmoOver.l || d.l, t: atmoOver.t || d.t, v: atmoOver.v || d.v };
+}
+
+function atmoHTML() {
+  var a = getAtmo();
+  function row(label, axis, opts, lbls, cur) {
+    var cells = opts.map(function(k) {
+      return '<span class="atmo-val' + (k===cur?' active':'') + '" data-axis="' + axis + '" data-val="' + k + '">' + lbls[k] + '</span>';
+    }).join('');
+    return '<div class="atmo-row"><span class="atmo-axis">' + label + '</span><div class="atmo-opts">' + cells + '</div></div>';
+  }
+  return '<div class="atmo-block" id="atmoBlock">' +
+    row('Свет', 'l', LIGHT_OPTS, LIGHT_LBL, a.l) +
+    row('Темп', 't', TEMPO_OPTS, TEMPO_LBL, a.t) +
+    row('Насыщенность', 'v', VOICE_OPTS, VOICE_LBL, a.v) +
+    '</div>';
+}
+
+function colorBorderInline(cssVar) {
+  var map = { 'var(--acc)':'122,170,138','var(--cool)':'90,143,187','var(--amber)':'196,154,90','var(--muted)':'110,104,96','var(--warm)':'194,122,138','var(--deep)':'122,106,170' };
+  return 'background:rgba(0,0,0,0.2);border-color:rgba(' + (map[cssVar]||'122,170,138') + ',0.3)';
+}
+
+function onTap(element, fn) {
+  element.addEventListener('touchend', function(e) { e.preventDefault(); fn(e); });
+  element.addEventListener('click', function(e) { if (e._fromTouch) return; fn(e); });
+}
+
+onTap(document.getElementById('energyGrid'), function(e) {
+  var btn = e.target.closest('.energy-btn'); if (!btn) return;
+  var val = btn.dataset.energy;
+  if (selEnergy === val) { selEnergy=null; btn.classList.remove('active'); }
+  else { selEnergy=val; document.querySelectorAll('.energy-btn').forEach(function(b){b.classList.remove('active');}); btn.classList.add('active'); }
+  render();
+});
+
+onTap(document.getElementById('moodGrid'), function(e) {
+  var chip = e.target.closest('.mood-chip'); if (!chip) return;
+  var val = chip.dataset.mood;
+  var idx = selMoods.indexOf(val);
+  if (idx > -1) { selMoods.splice(idx,1); chip.classList.remove('active'); }
+  else { selMoods.push(val); chip.classList.add('active'); }
+  atmoOver = { l:null, t:null, v:null };
+  render();
+});
+
+onTap(document.getElementById('compGrid'), function(e) {
+  var btn = e.target.closest('.comp-btn'); if (!btn) return;
+  var val = btn.dataset.comp;
+  if (selComp === val) { selComp=null; btn.classList.remove('active'); }
+  else { selComp=val; document.querySelectorAll('.comp-btn').forEach(function(b){b.classList.remove('active');}); btn.classList.add('active'); }
+  render();
+});
+
+onTap(document.getElementById('result'), function(e) {
+  var el = e.target.closest('.atmo-val'); if (!el) return;
+  var axis = el.dataset.axis;
+  var val = el.dataset.val;
+  var def = getAtmoDefaults();
+  atmoOver[axis] = (atmoOver[axis] === val || val === def[axis]) ? null : val;
+  var block = document.getElementById('atmoBlock');
+  if (!block) return;
+  var curA = getAtmo();
+  var axisMap = { l:LIGHT_OPTS, t:TEMPO_OPTS, v:VOICE_OPTS };
+  axisMap[axis].forEach(function(k) {
+    var els = block.querySelectorAll('[data-axis="' + axis + '"][data-val="' + k + '"]');
+    els.forEach(function(el2){ el2.classList.toggle('active', k === curA[axis]); });
+  });
+});
+
+function render() {
+  var result = document.getElementById('result');
+  var card = document.getElementById('resultCard');
+  if (!selEnergy && selMoods.length === 0 && !selComp) {
+    result.classList.remove('visible');
+    setTimeout(function(){ card.innerHTML='<div class="empty-state">выбери хотя бы что-то</div>'; }, 250);
+    return;
+  }
+  result.classList.add('visible');
+
+  var html = '';
+  var barGrad = 'linear-gradient(to right,var(--cool),var(--acc),var(--warm),var(--deep))';
+  var accentColor = 'var(--acc)';
+
+  if (selEnergy) {
+    var en = ENERGY[selEnergy]; accentColor=en.color; barGrad=en.bar;
+    html += '<div class="result-spectrum-bar" style="background:'+barGrad+'"></div>';
+    html += '<div class="result-header" style="color:'+accentColor+'">'+en.label+'</div>';
+    html += '<div class="result-task" style="'+colorBorderInline(accentColor)+'">'+en.task+'</div>';
+  } else {
+    html += '<div class="result-spectrum-bar" style="background:'+barGrad+'"></div>';
+  }
+
+  if (selComp) {
+    var c = COMP[selComp];
+    if (selEnergy) html += '<div class="divider"></div>';
+    html += '<div class="rb"><div class="rb-label">Тип работы со сценкой</div><div class="rb-value" style="color:var(--acc)">'+c.label+'</div></div>';
+    if (selEnergy && c.energyNote[selEnergy]) html += '<div class="result-note">'+c.energyNote[selEnergy]+'</div>';
+    html += '<div class="result-note" style="margin-top:8px">'+c.note+'</div>';
+  }
+
+  if (selMoods.length > 0) {
+    if (selEnergy || selComp) html += '<div class="divider"></div>';
+    if (selMoods.length === 1) {
+      var m = MOOD[selMoods[0]];
+      html += '<div class="rb"><div class="rb-label">Персонаж / блок</div><div class="rb-value" style="color:'+m.color+'">'+m.who+'</div></div>';
+      html += '<div class="rb"><div class="rb-label">Что писать</div><div class="rb-value">'+m.scene+'</div></div>';
+    } else {
+      html += '<div class="rb-label" style="margin-bottom:8px">Персонажи / блоки</div>';
+      for (var i=0; i<selMoods.length; i++) {
+        var m = MOOD[selMoods[i]];
+        html += '<div class="multi-item"><div class="multi-who" style="color:'+m.color+'">'+m.who+'</div><div class="multi-scene">'+m.scene+'</div></div>';
+      }
+    }
+    html += atmoHTML();
+  }
+
+  card.innerHTML = html;
+}
+</script>
+</body>
+</html>
